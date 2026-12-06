@@ -443,4 +443,34 @@ Key concepts learned:
 - Cisco IOS IP Routing Documentation
 - CCNP Enterprise Routing and Switching Study Materials
 
+---
 
+## 8. Lab Screenshots
+
+### 8.1 GNS3 Network Topology
+
+![GNS3 Network Topology](Screenshots/1%20GNS3%20Network%20Topology.png)
+
+### 8.2 CPU Process Investigation
+
+![CPU Process Investigation](Screenshots/2%20CPU%20Process%20Investigation.png)
+
+### 8.3 Routing Information Base (RIB)
+
+![Routing Information Base](Screenshots/3%20Routing%20Information%20Base%20(RIB).png)
+
+### 8.4 Forwarding Information Base (FIB)
+
+![Forwarding Information Base](Screenshots/4%20Forwarding%20Information%20Base%20(FIB).png)
+
+### 8.5 ARP Table
+
+![ARP Table](Screenshots/5%20ARP%20Table.png)
+
+### 8.6 CEF Adjacency Table
+
+![CEF Adjacency Table](Screenshots/6%20CEF%20Adjacency%20Table.png)
+
+### 8.7 CEF Load Balancing Verification
+
+![CEF Load Balancing Verification](Screenshots/7%20CEF%20Load%20Balancing%20Verification.png)
