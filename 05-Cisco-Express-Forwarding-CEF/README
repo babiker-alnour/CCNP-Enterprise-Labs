@@ -1,1 +1,446 @@
+# Lab 04: Cisco Express Forwarding (CEF)
+
+**Track:** CCNP Enterprise  
+**Platform:** Cisco IOS / GNS3  
+**Routers:** R1, R2, R3, R4  
+**Main Topics:** CEF, RIB, FIB, ARP, Adjacency Table, Packet Switching, Load Balancing
+
+---
+
+## 1. Lab Overview
+
+This lab explores Cisco Express Forwarding (CEF), Cisco's high-performance Layer 3 packet-forwarding mechanism.
+
+The objective is to understand how Cisco IOS uses the Routing Information Base (RIB), Forwarding Information Base (FIB), and adjacency table to make forwarding decisions.
+
+The lab also investigates CPU packet-processing behavior, ARP resolution, and CEF load-balancing mechanisms.
+
+### Lab Objectives
+
+- Identify the IOS process associated with IP packet processing.
+- Examine the routing table (RIB) on R1.
+- Examine the CEF forwarding table (FIB) and compare it with the RIB.
+- Inspect the ARP table.
+- Examine the CEF adjacency table and Layer 2 rewrite information.
+- Configure per-packet CEF load balancing.
+- Understand the default CEF load-balancing algorithm and available alternatives.
+
+---
+
+## 2. Network Topology
+
+Four Cisco routers are connected in a diamond topology.
+
+```text
+                   R1
+              _____________
+             /             \
+          F1/0             F1/1
+           /                 \
+          /                   \
+       R2                       R3
+        \                       /
+         \                     /
+        F1/1                 F1/0
+           \                 /
+            \_______________/
+                   R4
+```
+
+### IP Addressing Table
+
+| Link | Interface | IP Network |
+|---|---|---|
+| R1 - R2 | R1 F1/0 - R2 F1/0 | 192.168.12.0/24 |
+| R1 - R3 | R1 F1/1 - R3 F1/1 | 192.168.13.0/24 |
+| R2 - R4 | R2 F1/1 - R4 F1/1 | 192.168.24.0/24 |
+| R3 - R4 | R3 F1/0 - R4 F1/0 | 192.168.34.0/24 |
+
+### R1 Interface Addressing
+
+| Interface | IP Address |
+|---|---|
+| FastEthernet1/0 | 192.168.12.1/24 |
+| FastEthernet1/1 | 192.168.13.1/24 |
+
+Neighboring router addresses:
+
+- R2: 192.168.12.2
+- R3: 192.168.13.3
+
+---
+
+## 3. Lab Tasks and Verification
+
+### Task 1: Identify the IP Switching Process
+
+**Command:**
+
+```cisco
+show processes cpu
+show processes cpu | include IP Input
+```
+
+**Captured output:**
+
+```text
+106          72         123        585  0.00%  0.00%  0.00%   0 IP Input
+```
+
+**Result:**
+
+- Process: IP Input
+- PID: 106
+- CPU utilization: 0.00%
+
+**Explanation:**
+
+IP Input is an IOS process responsible for handling IP packets that require CPU processing through the process-level input path.
+
+It is associated with traditional process switching and packets that are punted to the CPU.
+
+CEF normally forwards eligible packets through its optimized forwarding path rather than requiring the IP Input process to handle every packet.
+
+### Task 2: Examine the Routing Information Base (RIB)
+
+**Command:**
+
+```cisco
+show ip route
+```
+
+The RIB contains routes learned from connected interfaces and routing protocols.
+
+**Relevant R1 routing entries:**
+
+| Route Type | Network | Next Hop | Interface |
+|---|---|---|---|
+| Connected (C) | 192.168.12.0/24 | Directly connected | Fa1/0 |
+| Local (L) | 192.168.12.1/32 | Local | Fa1/0 |
+| Connected (C) | 192.168.13.0/24 | Directly connected | Fa1/1 |
+| Local (L) | 192.168.13.1/32 | Local | Fa1/1 |
+| OSPF (O) | 192.168.24.0/24 | 192.168.12.2 | Fa1/0 |
+| OSPF (O) | 192.168.34.0/24 | 192.168.13.3 | Fa1/1 |
+
+**OSPF route information:**
+
+- Administrative Distance: 110
+- Metric: 2
+
+**Observation:**
+
+R1 has two directly connected networks and learns two remote networks through OSPF.
+
+### Task 3: Examine the Forwarding Information Base (FIB)
+
+**Commands:**
+
+```cisco
+show ip cef
+show ip cef 192.168.24.0/24
+```
+
+CEF maintains the FIB, which contains the forwarding information derived from the routing table.
+
+**Important captured entries:**
+
+```text
+Prefix               Next Hop             Interface
+
+0.0.0.0/0            no route
+0.0.0.0/8            drop
+0.0.0.0/32           receive
+127.0.0.0/8          drop
+
+192.168.12.0/24      attached             FastEthernet1/0
+192.168.12.1/32      receive              FastEthernet1/0
+192.168.12.2/32      attached             FastEthernet1/0
+
+192.168.13.0/24      attached             FastEthernet1/1
+192.168.13.1/32      receive              FastEthernet1/1
+192.168.13.3/32      attached             FastEthernet1/1
+
+192.168.24.0/24      192.168.12.2         FastEthernet1/0
+192.168.34.0/24      192.168.13.3         FastEthernet1/1
+
+224.0.0.0/4          drop
+224.0.0.0/24         receive
+240.0.0.0/4          drop
+255.255.255.255/32   receive
+```
+
+**Comparison between RIB and FIB:**
+
+The RIB contains the selected routing information, while the FIB contains the information required for packet forwarding.
+
+The FIB includes additional entries that are not displayed as ordinary routes in the RIB, such as:
+
+- Special-purpose prefixes with drop actions.
+- Receive entries for packets destined for the router itself.
+- Host-specific entries for local and neighboring addresses.
+- Multicast and reserved address ranges.
+- A default prefix entry showing `no route` when no default route is installed.
+
+**Important observation:**
+
+The remote OSPF routes appear in both the RIB and FIB, but their forwarding information is represented in the FIB using the next-hop address and outgoing interface.
+
+### Task 4: Examine the ARP Table
+
+**Command:**
+
+```cisco
+show arp
+```
+
+**Captured ARP information:**
+
+| Protocol Address | Hardware Address | Interface |
+|---|---|---|
+| 192.168.12.1 | ca01.3980.001c | Fa1/0 |
+| 192.168.12.2 | ca02.144c.001c | Fa1/0 |
+| 192.168.13.1 | ca01.3980.001d | Fa1/1 |
+| 192.168.13.3 | ca03.229c.001d | Fa1/1 |
+
+**Explanation:**
+
+ARP resolves IPv4 addresses into MAC addresses on the local network.
+
+R1 uses ARP to learn the MAC addresses of its directly connected neighboring routers:
+
+- R2: 192.168.12.2
+- R3: 192.168.13.3
+
+The local interface addresses also appear in the ARP table as local entries.
+
+### Task 5: Examine the CEF Adjacency Table
+
+**Commands:**
+
+```cisco
+show adjacency
+show adjacency detail
+show run | include cef
+```
+
+**Captured configuration:**
+
+```cisco
+ip cef
+no ipv6 cef
+```
+
+CEF is enabled for IPv4.
+
+**Adjacency information:**
+
+R1 has the following relevant adjacencies:
+
+| Neighbor | Interface | Encapsulation |
+|---|---|---|
+| 192.168.12.2 | Fa1/0 | ARP |
+| 192.168.13.3 | Fa1/1 | ARP |
+
+Both adjacencies have:
+
+```text
+Encap length 14
+```
+
+The adjacency table contains prebuilt Layer 2 rewrite information.
+
+Examples of captured rewrite strings:
+
+```text
+CA02144C001CCA013980001C0800
+CA03229C001DCA013980001D0800
+```
+
+These represent the destination MAC, source MAC, and EtherType fields of the Ethernet frame.
+
+**Explanation:**
+
+The ARP table provides IP-to-MAC mappings.
+
+The CEF adjacency table uses the resolved Layer 2 information to build forwarding rewrite information.
+
+This allows CEF to forward packets without performing a new ARP resolution for every packet.
+
+**Neighbor resolution optimization:**
+
+The captured adjacency entries demonstrate that neighbor resolution has already been completed for both next hops and that CEF has the corresponding Layer 2 rewrite information available.
+
+This avoids repeated neighbor-resolution work during normal forwarding.
+
+Note: The output demonstrates resolved ARP adjacencies and prebuilt rewrite headers; it does not independently prove that a separate configurable neighbor-resolution optimization feature is enabled.
+
+### Task 6: Configure Per-Packet CEF Load Balancing
+
+Configure R1 to perform per-packet load sharing on both connected interfaces.
+
+**Configuration:**
+
+```cisco
+configure terminal
+
+interface range FastEthernet1/0 - 1
+ ip load-sharing per-packet
+ exit
+
+end
+```
+
+**Verification:**
+
+```cisco
+show cef interface
+```
+
+**Expected captured verification:**
+
+```text
+Per packet load-sharing is enabled
+IP CEF switching enabled
+```
+
+Both FastEthernet1/0 and FastEthernet1/1 report per-packet load sharing enabled.
+
+**Explanation:**
+
+Per-packet load balancing distributes packets across available forwarding paths rather than keeping all packets from one source-destination flow on the same path.
+
+One important consideration is that packets can arrive out of order because different paths may have different delays.
+
+This can negatively affect applications that depend on packet ordering, so per-destination load balancing is generally preferred in many production environments.
+
+### Task 7: Examine the Default CEF Load-Balancing Algorithm
+
+**Command:**
+
+```cisco
+show run all | include algorithm
+```
+
+**Captured output:**
+
+```cisco
+ip cef load-sharing algorithm universal 22486C0A
+ipv6 cef load-sharing algorithm universal 22486C0A
+```
+
+**Explanation:**
+
+The default CEF load-balancing method is per-destination load balancing.
+
+CEF uses a hash of packet information to select a forwarding path. Under the default per-destination behavior, packets belonging to the same source-destination flow generally use the same path.
+
+The captured configuration identifies the universal hash algorithm and its seed:
+
+```text
+universal 22486C0A
+```
+
+Other CEF load-balancing algorithm options, depending on IOS platform and software version, include:
+
+| Algorithm | Description |
+|---|---|
+| Original | Uses the original CEF hashing behavior. |
+| Universal | Uses a configurable universal hash seed. |
+| Include-ports | Includes Layer 4 port information in the hash calculation. |
+| Tunnel | Uses tunnel-related information in the hashing process. |
+
+**Important distinction:**
+
+The load-sharing algorithm determines how CEF selects a path. The interface-level `ip load-sharing per-packet` command changes the packet distribution behavior. These are related but different configuration concepts.
+
+---
+
+## 4. Commands and Verification Summary
+
+| Command | Purpose |
+|---|---|
+| `show processes cpu` | Examine CPU processes |
+| `show processes cpu \| include IP Input` | Identify the IP Input process |
+| `show ip route` | Examine the RIB |
+| `show ip cef` | Examine the FIB |
+| `show ip cef 192.168.24.0/24` | Examine forwarding for a specific prefix |
+| `show arp` | Examine IP-to-MAC mappings |
+| `show adjacency` | Examine CEF adjacencies |
+| `show adjacency detail` | Examine Layer 2 rewrite information |
+| `show run \| include cef` | Verify CEF configuration |
+| `show cef interface` | Verify CEF interface forwarding and load sharing |
+| `show run all \| include algorithm` | Examine the CEF load-balancing algorithm |
+
+---
+
+## 5. Lab Questions and Answers
+
+**Q1. Which process is responsible for packet switching on R1?**
+
+IP Input (PID 106) is the IOS process associated with process-level IP packet processing. CEF-forwarded packets normally use the optimized forwarding path rather than being processed individually by IP Input.
+
+**Q2. What does the RIB contain?**
+
+The RIB contains connected, local, and OSPF-learned routes. R1 has two directly connected networks and two remote OSPF networks.
+
+**Q3. What entries exist in the FIB but not in the RIB?**
+
+The FIB includes special-purpose prefixes, drop entries, receive entries, host-specific forwarding entries, and multicast/reserved address entries in addition to ordinary routing prefixes.
+
+**Q4. What does the ARP table show?**
+
+It maps IPv4 addresses to MAC addresses. R1 has resolved the MAC addresses of R2 and R3.
+
+**Q5. What is the relationship between the ARP and adjacency tables? Is neighbor resolution optimized?**
+
+ARP provides the IP-to-MAC mapping, while the CEF adjacency table maintains the corresponding Layer 2 rewrite information. The prebuilt rewrite information avoids repeating ARP resolution for every forwarded packet. The captured output confirms resolved adjacencies, not a separately configured optimization feature.
+
+**Q6. How do you enable per-packet CEF load balancing?**
+
+Configure:
+
+```cisco
+interface range FastEthernet1/0 - 1
+ ip load-sharing per-packet
+```
+
+Verify with:
+
+```cisco
+show cef interface
+```
+
+**Q7. What is the default CEF load-balancing algorithm? What other options are available?**
+
+The default load-sharing behavior is per-destination. Available hash algorithm choices include original, universal, include-ports, and tunnel, depending on IOS support.
+
+---
+
+## 6. Key Technical Takeaways
+
+Through this lab, I explored the relationship between the RIB, FIB, ARP table, and CEF adjacency table.
+
+Key concepts learned:
+
+1. The RIB maintains routing information learned from connected interfaces and routing protocols.
+2. CEF uses the FIB to make efficient Layer 3 forwarding decisions.
+3. The adjacency table stores Layer 2 rewrite information for neighboring devices.
+4. ARP resolves IPv4 addresses into MAC addresses.
+5. CEF reduces the need for repeated routing lookups and neighbor-resolution work during packet forwarding.
+6. Per-packet and per-destination load balancing have different forwarding behaviors.
+7. CEF load-balancing algorithms influence how forwarding paths are selected.
+
+**Lab Status:** Completed
+
+**Platform:** GNS3  
+**Focus:** CCNP Enterprise – Cisco Express Forwarding (CEF)
+
+---
+
+## 7. References
+
+- Cisco CEF Configuration and Troubleshooting Documentation
+- Cisco IOS IP Routing Documentation
+- CCNP Enterprise Routing and Switching Study Materials
+
 
