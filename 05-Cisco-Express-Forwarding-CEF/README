@@ -32,23 +32,23 @@ The lab also investigates CPU packet-processing behavior, ARP resolution, Layer 
 Four Cisco routers are connected in a diamond topology.
 
 ```text
-                    R1
-               _____/ \_____
-              /             \
-           Fa1/0           Fa1/1
-            /                 \
-           /                   \
-          R2                   R3
-           \                   /
-          Fa1/1             Fa1/0
-             \               /
-              \_____________/
-                    R4
+                       R1
+                  _____/ \_____
+                 /             \
+              Fa1/0           Fa1/1
+               /                 \
+              /                   \
+             R2                   R3
+              \                   /
+             Fa1/1             Fa1/0
+                \               /
+                 \_____________/
+                       R4
 ```
 
 ### Network Topology Screenshot
 
-![GNS3 Network Topology](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/1%20GNS3%20Network%20Topology.png?raw=true)
+![GNS3 Network Topology](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/1%20GNS3%20Network%20Topology.png)
 
 ### IP Addressing Table
 
@@ -106,9 +106,9 @@ CEF normally forwards eligible packets through its optimized forwarding path rat
 
 **Key point:** IP Input is not responsible for all packet forwarding on the router. Its presence in the process list does not mean that every packet is being process-switched.
 
-### CPU Process Investigation Screenshot
+#### CPU Process Investigation Screenshot
 
-![CPU Process Investigation](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/2%20CPU%20Process%20Investigation.png?raw=true)
+![CPU Process Investigation](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/2%20CPU%20Process%20Investigation.png)
 
 ---
 
@@ -120,7 +120,7 @@ CEF normally forwards eligible packets through its optimized forwarding path rat
 show ip route
 ```
 
-The Routing Information Base (RIB) contains the selected routing information learned from connected interfaces, static routes, and routing protocols.
+The Routing Information Base (RIB) contains selected routing information learned from connected interfaces, static routes, and routing protocols.
 
 **Relevant R1 routing entries:**
 
@@ -144,9 +144,9 @@ R1 has two directly connected networks and learns two remote networks through OS
 
 The RIB identifies the selected routes and their next-hop information. CEF uses this routing information to build its forwarding information.
 
-### Routing Information Base (RIB) Screenshot
+#### Routing Information Base (RIB) Screenshot
 
-![Routing Information Base](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/3%20Routing%20Information%20Base%20(RIB).png?raw=true)
+![Routing Information Base](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/3%20Routing%20Information%20Base%20(RIB).png)
 
 ---
 
@@ -161,7 +161,7 @@ show ip cef 192.168.24.0/24
 
 CEF maintains the Forwarding Information Base (FIB), which contains forwarding information derived from the routing table.
 
-Unlike the RIB, which is used for routing decisions, the FIB is optimized for packet-forwarding lookups.
+Unlike the RIB, which maintains routing information, the FIB is optimized for packet-forwarding lookups.
 
 **Important captured entries:**
 
@@ -208,9 +208,9 @@ The remote OSPF routes appear in both the RIB and FIB. In the FIB, their forward
 
 The FIB also contains special entries used for forwarding, receiving, or dropping specific traffic.
 
-### Forwarding Information Base (FIB) Screenshot
+#### Forwarding Information Base (FIB) Screenshot
 
-![Forwarding Information Base](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/4%20Forwarding%20Information%20Base%20(FIB).png?raw=true)
+![Forwarding Information Base](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/4%20Forwarding%20Information%20Base%20(FIB).png)
 
 ---
 
@@ -244,9 +244,9 @@ The local interface addresses also appear as local entries in the ARP table.
 
 **Key point:** ARP provides the Layer 2 address information needed to deliver Ethernet frames to neighboring devices on the local network.
 
-### ARP Table Screenshot
+#### ARP Table Screenshot
 
-![ARP Table](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/5%20ARP%20Table.png?raw=true)
+![ARP Table](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/5%20ARP%20Table.png)
 
 ---
 
@@ -286,7 +286,7 @@ Encap length 14
 
 The adjacency table contains prebuilt Layer 2 rewrite information.
 
-Examples of captured rewrite strings:
+**Examples of captured rewrite strings:**
 
 ```text
 CA02144C001CCA013980001C0800
@@ -305,7 +305,7 @@ The ARP table provides IP-to-MAC address mappings.
 
 The CEF adjacency table uses the resolved Layer 2 information to maintain the rewrite information needed to construct outgoing Ethernet frames.
 
-This allows CEF to use the prepared Layer 2 rewrite information during normal forwarding instead of performing a new ARP resolution for every packet.
+This allows CEF to use prepared Layer 2 rewrite information during normal forwarding instead of performing a new ARP resolution for every packet.
 
 **Neighbor resolution observation:**
 
@@ -315,9 +315,9 @@ This reduces repeated neighbor-resolution work during normal packet forwarding.
 
 **Technical note:** The output demonstrates resolved ARP adjacencies and prebuilt rewrite information. It does not independently prove that a separate configurable neighbor-resolution optimization feature is enabled.
 
-### CEF Adjacency Table Screenshot
+#### CEF Adjacency Table Screenshot
 
-![CEF Adjacency Table](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/6%20CEF%20Adjacency%20Table.png?raw=true)
+![CEF Adjacency Table](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/6%20CEF%20Adjacency%20Table.png)
 
 ---
 
@@ -362,9 +362,9 @@ This can negatively affect applications that depend on packet ordering. For this
 
 **Important distinction:** Enabling per-packet load sharing on an interface does not, by itself, prove that traffic is actively using multiple paths. Actual distribution depends on the routing and forwarding topology and should be verified with suitable traffic tests and counters.
 
-### CEF Load Balancing Verification Screenshot
+#### CEF Load Balancing Verification Screenshot
 
-![CEF Load Balancing Verification](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/7%20CEF%20Load%20Balancing%20Verification.png?raw=true)
+![CEF Load Balancing Verification](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/7%20CEF%20Load%20Balancing%20Verification.png)
 
 ---
 
@@ -504,9 +504,9 @@ Key concepts learned:
 
 ## 7. References
 
-- Cisco CEF Configuration and Troubleshooting Documentation
-- Cisco IOS IP Routing Documentation
-- Cisco IOS Switching and Forwarding Documentation
+- [Cisco CEF Configuration and Troubleshooting Documentation](https://www.cisco.com/c/en/us/support/docs/ip/express-forwarding-cef/116376-technote-cef-00.html)
+- [Cisco IOS IP Routing Documentation](https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-software-releases-12-4-mainline/products-installation-and-configuration-guides-list.html)
+- [Cisco IOS Switching and Forwarding Documentation](https://www.cisco.com/)
 - CCNP Enterprise Routing and Switching Study Materials
 
 ---
@@ -517,28 +517,28 @@ All screenshots below are stored in the `Screenshots` folder of this lab reposit
 
 ### 8.1 GNS3 Network Topology
 
-![GNS3 Network Topology](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/1%20GNS3%20Network%20Topology.png?raw=true)
+![GNS3 Network Topology](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/1%20GNS3%20Network%20Topology.png)
 
 ### 8.2 CPU Process Investigation
 
-![CPU Process Investigation](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/2%20CPU%20Process%20Investigation.png?raw=true)
+![CPU Process Investigation](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/2%20CPU%20Process%20Investigation.png)
 
 ### 8.3 Routing Information Base (RIB)
 
-![Routing Information Base](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/3%20Routing%20Information%20Base%20(RIB).png?raw=true)
+![Routing Information Base](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/3%20Routing%20Information%20Base%20(RIB).png)
 
 ### 8.4 Forwarding Information Base (FIB)
 
-![Forwarding Information Base](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/4%20Forwarding%20Information%20Base%20(FIB).png?raw=true)
+![Forwarding Information Base](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/4%20Forwarding%20Information%20Base%20(FIB).png)
 
 ### 8.5 ARP Table
 
-![ARP Table](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/5%20ARP%20Table.png?raw=true)
+![ARP Table](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/5%20ARP%20Table.png)
 
 ### 8.6 CEF Adjacency Table
 
-![CEF Adjacency Table](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/6%20CEF%20Adjacency%20Table.png?raw=true)
+![CEF Adjacency Table](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/6%20CEF%20Adjacency%20Table.png)
 
 ### 8.7 CEF Load Balancing Verification
 
-![CEF Load Balancing Verification](https://github.com/babiker-alnour/CCNP-Enterprise-Labs/blob/main/05-Cisco-Express-Forwarding-CEF/Screenshots/7%20CEF%20Load Balancing Verification.png?raw=true)
+![CEF Load Balancing Verification](https://raw.githubusercontent.com/babiker-alnour/CCNP-Enterprise-Labs/main/05-Cisco-Express-Forwarding-CEF/Screenshots/7%20CEF%20Load%20Balancing%20Verification.png)
